@@ -14,6 +14,7 @@ import com.example.springmentorlesson21.repository.TalkRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -26,6 +27,7 @@ public class SpeakerService {
     private final TalkRepository talkRepository;
     private final TalkMapper talkMapper;
 
+    @Transactional
     public SpeakerResponseDto saveSpeaker(SpeakerRequestDto speakerRequestDto) {
         log.debug("Attempting to save a new speaker");
 
@@ -39,6 +41,7 @@ public class SpeakerService {
         return speakerMapper.toSpeaker(speakerEntity);
     }
 
+    @Transactional(readOnly = true)
     public List<SpeakerResponseDto> getSpeakers() {
         log.debug("Fetching all speakers...");
 
@@ -47,6 +50,7 @@ public class SpeakerService {
         return speakerEntity.stream().map(speakerMapper::toSpeaker).toList();
     }
 
+    @Transactional(readOnly = true)
     public SpeakerResponseDto getSpeakerById(int id) {
         log.debug("Fetching speaker with id: {}", id);
 
@@ -56,6 +60,7 @@ public class SpeakerService {
         return speakerMapper.toSpeaker(speakerEntity);
     }
 
+    @Transactional(readOnly = true)
     public List<TalkResponseDto> getTalksBySpeakerId(int speakerId) {
         log.debug("Fetching talks for speaker with id: {}", speakerId);
 

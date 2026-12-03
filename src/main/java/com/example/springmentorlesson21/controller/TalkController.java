@@ -13,6 +13,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
@@ -28,42 +29,23 @@ public class TalkController {
     private final TalkService talkService;
 
     @Operation(summary = "Schedule a new talk", description = "Creates a new talk for an existing speaker (max 3 talks per speaker)")
-    @ApiResponses({
-            @ApiResponse(responseCode = "201", description = "Talk created successfully"),
-            @ApiResponse(responseCode = "400", description = "Validation error or speaker talk limit exceeded",
-                    content = @Content(schema = @Schema(implementation = ApiError.class))),
-            @ApiResponse(responseCode = "404", description = "Speaker not found",
-                    content = @Content(schema = @Schema(implementation = ApiError.class))),
-            @ApiResponse(responseCode = "500", description = "Internal server error",
-                    content = @Content(schema = @Schema(implementation = ApiError.class)))
-    })
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public TalkResponseDto saveTalk(@Valid @RequestBody TalkRequestDto talkRequestDto){
         return talkService.saveTalk(talkRequestDto);
     }
 
-    @Operation(summary = "Get all talks", description = "Retrieves a list of all scheduled and finished talks")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Talks retrieved successfully"),
-            @ApiResponse(responseCode = "500", description = "Internal server error",
-                    content = @Content(schema = @Schema(implementation = ApiError.class)))
-    })
+    @Operation(summary = "Get all talks (paginated)", description = "Retrieves a paginated and sorted list of talks")
     @GetMapping
-    public List<TalkResponseDto> getTalks() {
-        return talkService.getTalks();
+    public Page<TalkResponseDto> getTalks(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "title") String sortBy,
+            @RequestParam(defaultValue = "asc") String direction) {
+        return talkService.getTalks(page, size, sortBy, direction);
     }
 
     @Operation(summary = "Get talk by ID", description = "Retrieves details of a single talk by its unique ID")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Talk found"),
-            @ApiResponse(responseCode = "400", description = "Invalid ID supplied",
-                    content = @Content(schema = @Schema(implementation = ApiError.class))),
-            @ApiResponse(responseCode = "404", description = "Talk not found",
-                    content = @Content(schema = @Schema(implementation = ApiError.class))),
-            @ApiResponse(responseCode = "500", description = "Internal server error",
-                    content = @Content(schema = @Schema(implementation = ApiError.class)))
-    })
     @GetMapping("/{id}")
     public TalkResponseDto getTalkById(
             @PathVariable @Positive(message = "Id must be a positive number") int id) {
@@ -71,15 +53,6 @@ public class TalkController {
     }
 
     @Operation(summary = "Update an existing talk", description = "Updates talk details and validates speaker limits and duration")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Talk updated successfully"),
-            @ApiResponse(responseCode = "400", description = "Validation or business rule error",
-                    content = @Content(schema = @Schema(implementation = ApiError.class))),
-            @ApiResponse(responseCode = "404", description = "Talk or speaker not found",
-                    content = @Content(schema = @Schema(implementation = ApiError.class))),
-            @ApiResponse(responseCode = "500", description = "Internal server error",
-                    content = @Content(schema = @Schema(implementation = ApiError.class)))
-    })
     @PutMapping("/{id}")
     public TalkResponseDto updateTalk(
             @PathVariable @Positive(message = "Id must be a positive number") int id,
@@ -88,20 +61,25 @@ public class TalkController {
     }
 
     @Operation(summary = "Delete a talk", description = "Deletes an existing talk by its ID")
-    @ApiResponses({
-            @ApiResponse(responseCode = "204", description = "Talk deleted successfully"),
-            @ApiResponse(responseCode = "400", description = "Invalid ID supplied",
-                    content = @Content(schema = @Schema(implementation = ApiError.class))),
-            @ApiResponse(responseCode = "404", description = "Talk not found",
-                    content = @Content(schema = @Schema(implementation = ApiError.class))),
-            @ApiResponse(responseCode = "500", description = "Internal server error",
-                    content = @Content(schema = @Schema(implementation = ApiError.class)))
-    })
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT) //204
     public void deleteTalk(
             @PathVariable @Positive(message = "Id must be a positive number") int id) {
         talkService.deleteTalk(id);
+    }
+
+    @Operation(summary = "Search talks with dynamic filters")
+    @GetMapping("/search")
+    public Page<TalkResponseDto> searchTalks(
+            @RequestParam(required = false) String title,
+            @RequestParam(required = false) String room,
+            @RequestParam(required = false) Integer minDuration,
+            @RequestParam(required = false) Integer maxDuration,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "title") String sortBy,
+            @RequestParam(defaultValue = "asc") String direction) {
+        return talkService.searchTalks(title, room, minDuration, maxDuration, page, size, sortBy, direction);
     }
 
 }
