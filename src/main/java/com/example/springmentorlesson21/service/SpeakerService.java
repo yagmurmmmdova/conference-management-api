@@ -13,7 +13,10 @@ import com.example.springmentorlesson21.repository.SpeakerRepository;
 import com.example.springmentorlesson21.repository.TalkRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -26,6 +29,7 @@ public class SpeakerService {
     private final TalkRepository talkRepository;
     private final TalkMapper talkMapper;
 
+    @Transactional
     public SpeakerResponseDto saveSpeaker(SpeakerRequestDto speakerRequestDto) {
         log.debug("Attempting to save a new speaker");
 
@@ -39,14 +43,16 @@ public class SpeakerService {
         return speakerMapper.toSpeaker(speakerEntity);
     }
 
-    public List<SpeakerResponseDto> getSpeakers() {
-        log.debug("Fetching all speakers...");
+    @Transactional(readOnly = true)
+    public Page<SpeakerResponseDto> getSpeakers(Pageable pageable) {
+        log.debug("Fetching all speakers with pagination: {}", pageable);
 
-        List<SpeakerEntity> speakerEntity = speakerRepository.findAll();
+        Page<SpeakerEntity> speakerPage = speakerRepository.findAll(pageable);
 
-        return speakerEntity.stream().map(speakerMapper::toSpeaker).toList();
+        return speakerPage.map(speakerMapper::toSpeaker);
     }
 
+    @Transactional(readOnly = true)
     public SpeakerResponseDto getSpeakerById(int id) {
         log.debug("Fetching speaker with id: {}", id);
 
@@ -56,6 +62,7 @@ public class SpeakerService {
         return speakerMapper.toSpeaker(speakerEntity);
     }
 
+    @Transactional(readOnly = true)
     public List<TalkResponseDto> getTalksBySpeakerId(int speakerId) {
         log.debug("Fetching talks for speaker with id: {}", speakerId);
 
